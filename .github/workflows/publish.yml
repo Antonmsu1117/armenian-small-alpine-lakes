@@ -41,8 +41,9 @@ jobs:
               assert '..' not in Path(name).parts
               target = public / name
               target.parent.mkdir(parents=True, exist_ok=True)
-              with urlopen(Request(origin + name, headers={'User-Agent': 'Armenian Lakes Atlas migration'}), timeout=60) as response:
-                  if response.geturl() != origin + name:
+              url = origin if name == 'index.html' else origin + name
+              with urlopen(Request(url, headers={'User-Agent': 'Armenian Lakes Atlas migration'}), timeout=60) as response:
+                  if response.geturl() != url:
                       raise RuntimeError(f'Unexpected redirect for {name}')
                   target.write_bytes(response.read())
 
