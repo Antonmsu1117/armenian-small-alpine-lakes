@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Interactive map, hydrochemistry observations, and field materials from the MRI GEO Mountains project on small mountain lakes in Armenia.">
+  <title>Armenian small alpine lakes under the project of MRI GEO Mountains</title>
+  <link rel="stylesheet" href="./vendor/leaflet.css">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./vendor/leaflet.js"></script>
+  <script defer src="./atlas.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="frame masthead-inner">
+      <a href="#map-view" class="wordmark"><span class="emblem" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M3 20 11 9l5 7 4-5 9 9M5 25h22M9 29h14"/></svg></span> Armenian Lakes Atlas</a>
+      <nav aria-label="Geoportal sections">
+        <a href="#map-view" data-view="map-view">Map</a>
+        <a href="#chemistry" data-view="chemistry">Hydrochemistry</a>
+        <a href="#gallery" data-view="gallery">Gallery</a>
+        <a href="#sources" data-view="sources">Sources</a>
+      </nav>
+    </div>
+  </header>
+  <main class="frame">
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <p class="overline">Research geoportal · MRI GEO Mountains</p>
+        <h1 id="title">Armenian small alpine lakes under the project of MRI GEO Mountains</h1>
+        <p class="intro-text">Lake outlines, water sampling sites, and field research materials.</p>
+      </div>
+      <dl class="summary" id="summary" hidden>
+        <div><dt>Sampling sites</dt><dd id="site-total"></dd></div>
+        <div><dt>Water samples</dt><dd id="sample-total"></dd></div>
+        <div><dt>Sampling period</dt><dd id="sample-period"></dd></div>
+      </dl>
+    </section>
+    <p id="app-error" class="error" role="alert" hidden></p>
+    <section class="view workspace" id="map-view" aria-label="Interactive map">
+      <aside class="panel map-sidebar" aria-label="Map controls">
+        <div class="sidebar-head"><h2>Research map</h2><button type="button" class="quiet" id="reset-map">Reset view</button></div>
+        <label class="search-label" for="lake-search">Find a sampling site</label>
+        <input type="search" id="lake-search" placeholder="e.g. Kari" autocomplete="off" list="lake-options">
+        <datalist id="lake-options"></datalist>
+        <div class="search-result" id="search-result" aria-live="polite"></div>
+        <div class="layer-title"><h3>Map layers</h3><label class="base-option"><input type="checkbox" id="basemap" checked> Basemap</label></div>
+        <div id="layer-list" class="layer-list"></div>
+      </aside>
+      <div class="map-panel">
+        <div id="map" tabindex="0" aria-label="Map of Armenia with lakes and research sites"></div>
+        <p class="map-message" id="map-message" role="status" hidden></p>
+      </div>
+    </section>
+    <section class="view panel content-panel" id="chemistry" aria-labelledby="chem-title" hidden>
+      <div class="section-head">
+        <div><h2 id="chem-title">Hydrochemistry observations</h2><p>Select a sampling site, a parameter, and a sample depth.</p></div>
+        <div class="download-links">
+          <a class="button secondary" href="./data/hydrochemistry-en.csv" download>Download English CSV</a>
+          <a class="button secondary" href="./data/hydrochemistry.csv" download>Download original CSV</a>
+        </div>
+      </div>
+      <div class="filters">
+        <label>Sampling site<select id="chem-site"></select></label>
+        <label>Parameter<select id="chem-metric"></select></label>
+        <label>Sample depth<select id="chem-horizon"><option value="">All depths</option><option value="surface">Surface</option><option value="mid-water">Mid-water</option><option value="bottom">Near bottom</option></select></label>
+      </div>
+      <figure class="chart" id="chart"></figure>
+      <div class="table-wrap">
+        <table>
+          <caption id="sample-caption">Measurements matching the filters</caption>
+          <thead><tr><th scope="col">Lake name as recorded</th><th scope="col">Date</th><th scope="col">Sample depth</th><th scope="col" id="value-heading">Value</th><th scope="col">Elevation, m</th><th scope="col">Max. depth, m</th></tr></thead>
+          <tbody id="sample-table"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="view panel content-panel" id="gallery" aria-labelledby="gallery-title" hidden>
+      <div class="section-head">
+        <div><h2 id="gallery-title">Field materials</h2><p>Lake photographs, bathymetric diagrams, and zooplankton images.</p></div>
+        <label>Category<select id="gallery-filter"><option value="">All materials</option></select></label>
+      </div>
+      <div class="gallery-grid" id="gallery-grid"></div>
+    </section>
+    <section class="view panel content-panel" id="sources" aria-labelledby="source-title" hidden>
+      <h2 id="source-title">Data sources</h2>
+      <section class="sponsors" aria-labelledby="sponsor-title">
+        <h3 id="sponsor-title">The project was sponsored by</h3>
+        <div class="sponsor-grid">
+          <a class="sponsor" href="https://geomountains.org/">
+            <img src="./media/sponsor-mri.png" alt="" width="700" height="450">
+            <span>GEO Mountains · Mountain Research Initiative (MRI)</span>
+          </a>
+          <a class="sponsor" href="http://www.botany.sci.am/">
+            <img src="./media/sponsor-botany.png" alt="" width="2000" height="2000">
+            <span>A. Takhtajyan Institute of Botany, National Academy of Sciences of Armenia</span>
+          </a>
+        </div>
+        <a class="sponsor-partner" href="http://datacube.sci.am">Armenian Data Cube</a>
+      </section>
+      <div class="source-references">
+        <ul>
+          <li><a href="http://www.botany.sci.am/">Institute of Botany after A.Takhtajyan National Academia  of Sciences of the Republic of Armenia</a></li>
+          <li><a href="https://geomountains.org/">GEO Mountains - Mountain Research Initiative</a> (MRI) <a href="https://geomountains.org/">https://geomountains.org</a></li>
+          <li>Armenian Data Cube <a href="http://datacube.sci.am/">http://datacube.sci.am</a></li>
+        </ul>
+        <h3>Links about small Armenian lakes and their catchments</h3>
+        <p>Pan-Armenian Digital Library <a href="https://arar.sci.am/dlibra">https://arar.sci.am/dlibra</a></p>
+        <h4>Hydrology</h4>
+        <ul>
+          <li><a href="https://armmonitoring.am/page/51877">https://armmonitoring.am/page/51877</a>  - data of Armenian “Hydrometeorology and Monitoring Center”</li>
+          <li><a href="http://swcadastre.env.am/BMO.aspx#">http://swcadastre.env.am/BMO.aspx</a> - water regime atlas of Armenia</li>
+          <li><a href="http://lakemaps.org/atlas_maps.asp?name=Armenia&amp;geotype=co">http://lakemaps.org/atlas_maps.asp?name=Armenia&amp;geotype=co</a> - web-atlas of Armenian lakes</li>
+        </ul>
+        <h4>Meteorology</h4>
+        <ul>
+          <li><a href="https://armmonitoring.am/page/5">https://armmonitoring.am/page/5</a></li>
+          <li><a href="http://rp5.am/Weather_in_the_world">rp5.am</a></li>
+          <li><a href="https://pogoda-service.ru/">https://pogoda-service.ru</a> (Archive of climate for 1929-2024, but mostly – from 2014),</li>
+          <li><a href="https://pogoda-service.ru/archive_ghcn.php">https://pogoda-service.ru/archive_ghcn.php</a> (Archive of climate 1763-1928. For Armenia following meteorological stations can be chosen: Amberd (Koshabyulakh), Gavar, Yerevan, Idjevan, Kapan, Gyumri (Leninakan), Martiros, Spitak, Tashir, Chambarak, Shnokh) <a href="http://www.pogodaiklimat.ru/">www.pogodaiklimat.ru</a></li>
+          <li>link to the file “average meteodata old Armenia until 1972” - Climatic parameters of natural moisture supply in Transcaucasia. Proceedings of the Transcaucasian Scientific ResearchInstitute. Issue 50(56). G.I.Chirakadze.Hydrometeorological data. Leningrad,1972. Tables in the file provides informationabout the natural moisture supply of Transcaucasia and the climaticparameters that determine it.The materials of generalizations up to 1970for weather stations in Armenia are presented.</li>
+        </ul>
+        <h4>Flora</h4>
+        <ul>
+          <li><a href="https://takht.sci.am/index.php/takhajania/index">https://takht.sci.am/index.php/takhajania/index</a>  - Scientific magazine about flora of Armenia “Takhtajania” (renaming the journal” Flora, vegetation and plant resources of Armenia”). DOI : 10.54503/2579-29X</li>
+        </ul>
+        <h3>List of references about small alpine Armenian lakes</h3>
+        <h4>FLORA AND PALEOBOTANY</h4>
+        <ul>
+          <li>Aleksanyan A. S., Fayvush G. M. MAIN ECOSYSTEMS OF THE LAKES OF LORI PLATEAU (ARMENIA). A. A. TUMANYAN,Takhtajania, 2018, 4. P.44-49.</li>
+          <li>BARSEGHYAN A. (1966): To the knowledge of wetland flora and vegetation of mountain districts of Armenian SSR. — Botanical Journal 51 (9): 1330-1337 [in Russian].</li>
+          <li>Barsegyan A.M. 1990. Water-marsh vegetation of Arme­nian SSR. Yerevan, 354 p. (In Russ.) (Барсегян А. М. 1990. Водно-болотная растительность Армян­ской ССР. Ереван, 354 с.).</li>
+          <li>Hayrapetyan N., E. Hakobyan, M. Melkonian, A. Mamyan, E. Kvavadze, G. Zhamakochyan, A.A. Bruch, I. Gabrielyan. First record of fossil algal diversity in Lake Sevan, Armenia: Illuminating ecological dynamics and environmental parameters. Review of Palaeobotany and Palynology 343 (2025) 105420. <a href="https://doi.org/10.1016/j.revpalbo.2025.105420">https://doi.org/10.1016/j.revpalbo.2025.105420</a></li>
+          <li>Hayrapetyan Narine, Elen Hakobyan, Eliso Kvavadze, Edoardo Martinettom, Ivan Gabrielyan, Angela A. Bruch. Middle to late Holocene lake level changes of Lake Sevan (Armenia) – Evidence from macro and micro plant remains of Tsovinar-1 peat section. Quaternary International xxx (xxxx) xxx (under review) <a href="https://doi.org/10.1016/j.quaint.2023.03.013">https://doi.org/10.1016/j.quaint.2023.03.013</a></li>
+          <li>Jenderedjian K. Peatlands of Armenia. <a href="http://www.biologiezentrum.at/">www.biologiezentrum.at</a></li>
+          <li>Jenderedjian K. Wetlands in Armenia – their values and threats and their contribution to sustainable development and poverty alleviation. 5th European Regional Meeting on the implementation and effectiveness of the Ramsar Convention. 4-8 December 2004, Yerevan, Armenia.</li>
+          <li>Khandjan N. S., Tumanyan A. A. 2011. Conspectus of the water-marsh flora of Lori lakes (Armenia) \\ Takhtadjania, 1, p. 178-180 (In Russ.). (Ханджян Н. С., Туманян А. А. 2011. Конспект водно-болотной флоры озер Лорийского плоскогорья (Армения) \\ Тахтаджяния, 1, с. 178–180).</li>
+          <li>TakhtadjanA. L. 1939. To the knowledge of water vegetation of Lori plateau \\ Proc. Of Biol. Inst. Of Armenian Branch of Academy of Sciences of USSR, 1, p. 19-37 (In Russ.) (Тахтаджян А. Л. 1939. К познанию водной растительности Лорийской на­горной равнины \\ Тр. Биол. ин-та Арм. Фил. АН СССР, 1, с. 19-37).</li>
+          <li>Ter-Pokhosian A.G., Notice of the fauna of entomostraca found in the lakes of the mountain Aragaz (Akaghoz). Proceedings of the Sevan Hydrobiological station. Iss. VII. 1939. Pp.23-25.</li>
+          <li>TUMANYAN A.A., ALEKSANYAN A. S., FAYVUSH G. M. MAIN ECOSYSTEMS OF THE LAKES OF LORI PLATEAU (ARMENIA). Takhtajania, 2018, vol.4, pp.44-49.</li>
+          <li>Tumanyay A.A., ALEKSANYAN A. S., FAYVUSH G. M. MAIN ECOSYSTEMS OF THE LAKES OF LORI PLATEAU (ARMENIA). Takhtajania, 2018, vol.4, pp.44-49.</li>
+          <li>Vitek E., Fayvush G., Oganesian M., Tamanyan K., Ter- Voskanyan H., Margaryan K., Tumanyan A. 2013. Nymphaea alba (Nymphaeaceae) in Armenia \\ Ros­taniha, 14/1, p. 43-47.</li>
+          <li>Vitek E., Fayvush G., Oganesian M., Tamanyan K., Ter- Voskanyan H., Margaryan K., Tumanyan A. 2013. Nymphaea alba (Nymphaeaceae) in Armenia \\ Ros­taniha, 14/1, p. 43-47</li>
+          <li>Vladimirova K.S. On the investigation of the microflora of rivers and lakes of Armenia. BULLETIN OF THE ACADEMY OF SCIENCES OF THE ARMENIAN SSR. № 4, 1944 Environmental sciences. Botany. Pp.59-68.</li>
+        </ul>
+        <h4>PLANKTON, LAKE ECOSYSTEM</h4>
+        <ul>
+          <li>Boynagryan V. R. (2007). Lakes of Armenian Highlands. Erevan: YSU (In Russian). SCIENTIFIC NOTES OF YEREVAN STATE UNIVERSITY 56(1), 2022 Geology and geography, с. 37–46.</li>
+          <li>ichthyofauna //Proceedings of Sevan Lake Station, 3(2). pp.3-34 (In Russian).</li>
+          <li>Kireeva M.S. (1933). Lake Kara-gel at Aragats massif. Studies of Caucasian lakes and their</li>
+          <li>MESHKOVA A.M. (1968): Zooplankton of lakes, ponds and reservoirs of Armenia. — Academy of Sciences of Armenia, Yerevan: 1-108 [in Russian].</li>
+          <li>Ter-Pogosian A.G. Notes on the fauna of Entomostraca found in the lakes of the Mountain Aragaz (Alaghöz). Proceedings of the Sevan Hydrobiological Station. Volume VII, 1939, pp. 23-25.</li>
+        </ul>
+        <h4>CLIMATE AND PALEOCLIMATE</h4>
+        <ul>
+          <li>Caucasus Environment Outlook.  Second edition. DOI: <a href="https://doi.org/10.59117/20.500.11822/46485">https://doi.org/10.59117/20.500.11822/46485</a></li>
+          <li>Gevorgyan A. Main types of synoptic processes and circulation types generating heavy precipitation events in Armenia. Meteorol Atmos Phys (2013) 122:91–102. DOI 10.1007/s00703-013-0270-8</li>
+          <li>Galstyan H., Sfică L., Ichim P. Long Term Variability of Temperature in Armenia in the Context of Climate Change. International Journal of Environmental, Chemical, Ecological, Geological and Geophysical Engineering Vol:10, No:1, 2016. <a href="https://www.researchgate.net/publication/288990720">https://www.researchgate.net/publication/288990720</a></li>
+          <li>Shahgedanova M., W. Hagg, D. Hassel3, C. R. Stokes, V. Popovnin. Climate Change, Glacier Retreat, and Water Availability in the Caucasus Region. Jones, A. (ed) 2008 Global Threats to Water Security. Proceedings of the Advanced Science NATO workshop, 13-18 October 2007, Yerevan, Armenia. <a href="https://www.researchgate.net/publication/41572757">https://www.researchgate.net/publication/41572757</a></li>
+          <li>Sapelko Tatyana V., Vladimir R. Boynagryan, Mikhail A. Naumenko, Dmitry V. Sevastyanov3, Ivan G. Gabrielyan, Artak S. Piloyan, Liana A. Margaryan, Mikhail Yu Aleksandrin, Anton V. Terekhov (2019) First Multy-Proxy Studies Of High-Mountain Lakes In Armenia: Preliminary Results. Geography, Environment, Sustainability, Vol.12, No 4, p. 272-284. DOI-10.24057/2071-9388-2019-87</li>
+        </ul>
+        <h4>MANAGEMENT</h4>
+        <ul>
+          <li>Environmental Value, Landscape and Biological Diversity of the Lori Plateau Lakes and Watershed (Lori Region, Republic of Armenia)». Final Report of the Rufford Foundatioon. Project No. 31363-1, Principal investigator: Dmitrii Sadokov. Yerevan, Armenia. January 2022, 76 p.</li>
+          <li>Hakobyan S. (1998): Draft Management Plan for Lake Arpi. — RIZA: 1-26.</li>
+        </ul>
+        <h4>CARTOGRAPHY</h4>
+        <ul>
+          <li>Atlas of natural conditions and natural resources of the Republic of Armenia. Hydrology. Yerevan, 1990.</li>
+          <li>Freshwater Ecosystems and Biodiversity: Atlas of freshwater Key Biodiversity Areas in Armenia. © WWF-Armenia, 2015 <a href="https://www.researchgate.net/publication/334534859">https://www.researchgate.net/publication/334534859</a></li>
+          <li>Geograficheskiy_atlas_Armyanskoy_SSR.</li>
+        </ul>
+        <h3>OUR Articles about small Armenian lakes</h3>
+        <ul>
+          <li>Emissions from small Armenian lakes. Sustainable Development of Mountain Territories. 2024, vol. 16, no. 3, pp. 1302–1312. (In Russ.). DOI: <a href="https://doi.org/10.21177/1998-4502-2024-16-3-1302-1312">https://doi.org/10.21177/1998-4502-2024-16-3-1302-1312</a>.</li>
+          <li>Fedorov G., Sadokov D., Rudakov V., Fedorova I., <a href="https://www.researchgate.net/scientific-contributions/Larisa-Ghazaryan-2299181089?_tp=eyJjb250ZXh0Ijp7ImZpcnN0UGFnZSI6InNjaWVudGlmaWNDb250cmlidXRpb25zIiwicGFnZSI6InB1YmxpY2F0aW9uIiwicHJldmlvdXNQYWdlIjoic2NpZW50aWZpY0NvbnRyaWJ1dGlvbnMifX0">Ghazaryan</a> L. HOLOCENE LACUSTRINE SEDIMENTATION PATTERNS ON LORI PLATEAU (SOUTH CAUCASUS). Proceeding of the Conference: 24th SGEM International Multidisciplinary Scientific GeoConference 24. DOI:<a href="http://dx.doi.org/10.5593/sgem2024/1.1/s01.13">10.5593/sgem2024/1.1/s01.13</a></li>
+          <li>Fedorova I.V., Gabrielyan I.G., Chezhina E.P., Fedorov G.B. Preliminary assessment of methane</li>
+          <li>Fedorova Irina; Larisa Ghazaryan; Vsevolod Rudakov; Elizaveta Chezhina; Grigorii Fedorov. HYDROECOLOGICAL STATE OF THE SMALL UPLAND ARMENIAN LAKES. Proceedings of 24th International Multidisciplinary Scientific GeoConference SGEM 2024.  <a href="https://doi.org/10.5593/sgem2024/3.1/s12.13">10.5593/sgem2024/3.1/s12.13</a></li>
+          <li>Ghazaryan L.H., Hambaryan L.R., Fedorova I.V., Fedorov G.B. The first results of alpine Lake Urasar hydroecological studies (Republic of Armenia). Proceedings of international scientific conference in memory of outstanding Russian scientist Yury Vinogradov. Edited by Olga Makarieva and Polina Nikitina. “V Vinogradov conference. Hydrology in the era of change”. Saint Petersburg, 5-14 October 2023, p.178-182. <a href="https://www.elibrary.ru/download/elibrary_60061990_34232766.pdf">https://www.elibrary.ru/download/elibrary_60061990_34232766.pdf</a></li>
+          <li>Zdorovennova G., Tatiana Efremova, Iuliia Novikova, Oxana Erina, Dmitry Sokolov, Dmitry Denisov, Irina Fedorova, Sergei Smirnov, Nikolay Palshin, Sergey Bogdanov, Roman Zdorovennov, Wenfeng Huang, and Matti Leppäranta. Contrasting Changes in Lake Ice Thickness and Quality Due to Global Warming in the Arctic, Temperate, and Arid Zones and Highlands of Eurasia. <a href="https://www.mdpi.com/journal/water">Water</a> 2025, <a href="https://www.mdpi.com/2073-4441/17">Volume 17</a>, <a href="https://www.mdpi.com/2073-4441/17/3">Issue 3</a>, DOI: <a href="https://www.mdpi.com/2073-4441/17/3/365">10.3390/w17030365</a></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+  <footer class="frame footer"><span>Armenian small alpine lakes under the project of MRI GEO Mountains</span><a href="#sources">Sources and project materials</a></footer>
+  <dialog id="image-viewer" aria-labelledby="image-title">
+    <form method="dialog"><button type="submit" aria-label="Close image">×</button></form>
+    <figure><img id="full-image" alt=""><figcaption id="image-title"></figcaption></figure>
+  </dialog>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a67940b9c9390a11',t:'MTc5Njg3NDI4NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a67940b9c9390a11',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
