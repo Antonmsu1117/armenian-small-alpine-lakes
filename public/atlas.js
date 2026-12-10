@@ -33,7 +33,7 @@ function displayValue(value) {
 const sections = [...document.querySelectorAll(".view")];
 const navigation = [...document.querySelectorAll("nav [data-view]")];
 let map;
-let initialBounds;
+let pendingCountryFit;
 
 function showView() {
   const hash = window.location.hash.slice(1);
@@ -45,9 +45,9 @@ function showView() {
   }
   if (selected.id === "map-view" && map) requestAnimationFrame(() => {
     map.invalidateSize();
-    if (initialBounds) {
-      map.fitBounds(initialBounds, { padding: [18, 18] });
-      initialBounds = null;
+    if (pendingCountryFit) {
+      pendingCountryFit();
+      pendingCountryFit = null;
     }
   });
 }
@@ -161,28 +161,55 @@ function buildOverlay(data, layer, color) {
   });
 }
 
+function setupBasemap(map) {
+  const toggle = get("basemap");
+  const attribution = '<a href="https://openfreemap.org/">OpenFreeMap</a> · ' +
+    '<a href="https://openmaptiles.org/">OpenMapTiles</a> · ' +
+    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
+  let layer;
+  let styleRequest;
+  const update = async () => {
+    if (!toggle.checked) {
+      if (layer) map.removeLayer(layer);
+      return;
+    }
+    try {
+      if (!L.maplibreGL) throw new Error("The vector map renderer could not load");
+      if (!layer) {
+        styleRequest ||= fetch("https://tiles.openfreemap.org/styles/liberty").then(async (response) => {
+          if (!response.ok) throw new Error("Basemap style request failed (" + response.status + ")");
+          const style = await response.json();
+          style.layers = style.layers.filter((item) => item["source-layer"] !== "boundary");
+          return style;
+        });
+        const style = await styleRequest;
+        layer ||= L.maplibreGL({ style, attributionControl: { customAttribution: attribution } });
+      }
+      if (toggle.checked && !map.hasLayer(layer)) layer.addTo(map);
+    } catch (error) {
+      console.error(error);
+      styleRequest = null;
+      toggle.checked = false;
+      message("The basemap is unavailable. Project layers are still available.");
+    }
+  };
+  toggle.addEventListener("change", update);
+  void update();
+}
+
 function setupMap(config, sites, openChemistry) {
-  const bounds = L.latLngBounds([config.extent[1], config.extent[0]], [config.extent[3], config.extent[2]]);
-  map = L.map("map", { scrollWheelZoom: false, zoomControl: false }).setView(bounds.getCenter(), 7);
-  const reset = () => map.fitBounds(bounds, { padding: [18, 18] });
-  if (!get("map-view").hidden) reset();
-  else initialBounds = bounds;
+  const [west, south, east, north] = config.extent;
+  const country = L.latLngBounds([south, west], [north, east]);
+  map = L.map("map", {
+    scrollWheelZoom: false, zoomControl: false, zoomSnap: 0.05, zoomDelta: 0.5, minZoom: 2, maxZoom: 19
+  }).setView(country.getCenter(), 7);
+  const reset = () => map.fitBounds(country, { padding: [16, 16], animate: false });
+  if (get("map-view").hidden) pendingCountryFit = reset;
+  else reset();
   L.control.zoom({ position: "topright", zoomInTitle: "Zoom in", zoomOutTitle: "Zoom out" }).addTo(map);
   L.control.scale({ imperial: false }).addTo(map);
   map.attributionControl.setPrefix("Leaflet");
-  const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-  }).addTo(map);
-  let tileSuccess = false;
-  tiles.on("tileload", () => { tileSuccess = true; });
-  tiles.on("load", () => {
-    if (!tileSuccess) message("The OpenStreetMap basemap is temporarily unavailable. Project layers are still available.");
-  });
-  tiles.on("loading", () => { tileSuccess = false; });
-  get("basemap").addEventListener("change", (event) => {
-    if (event.target.checked) tiles.addTo(map);
-    else map.removeLayer(tiles);
-  });
+  setupBasemap(map);
   get("reset-map").addEventListener("click", reset);
   map.createPane("lake-polygons").style.zIndex = 405;
   map.createPane("samples-pane").style.zIndex = 435;
