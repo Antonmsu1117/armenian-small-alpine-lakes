@@ -1,0 +1,77 @@
+name: Publish Armenian alpine lakes atlas
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Import the published atlas into the repository
+        shell: bash
+        run: |
+          if [ -f public/index.html ]; then exit 0; fi
+          python - <<'PY'
+          import csv
+          import io
+          import json
+          import re
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+
+          origin = 'https://armenian-small-mountain-lakes-atlas.jammyparakeet32.chatgpt.site/'
+          public = Path('public')
+
+          def copy(name):
+              assert re.fullmatch(r'[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*', name)
+              assert '..' not in Path(name).parts
+              target = public / name
+              target.parent.mkdir(parents=True, exist_ok=True)
+              with urlopen(Request(origin + name, headers={'User-Agent': 'Armenian Lakes Atlas migration'}), timeout=60) as response:
+                  if response.geturl() != origin + name:
+                      raise RuntimeError(f'Unexpected redirect for {name}')
+                  target.write_bytes(response.read())
+
+          base = ['index.html', 'style.css', 'atlas.js', 'vendor/leaflet.js', 'vendor/leaflet.css',
+                  'vendor/leaflet-LICENSE', 'data/layers.json', 'data/samples.json',
+                  'data/gallery.json', 'data/hydrochemistry.csv', 'data/hydrochemistry-en.csv',
+                  'media/sponsor-mri.png', 'media/sponsor-botany.png']
+          with ThreadPoolExecutor(max_workers=12) as pool:
+              list(pool.map(copy, base))
+              layers = json.loads((public / 'data/layers.json').read_text())['layers']
+              assert len(layers) == 17
+              layer_paths = [layer['path'] for layer in layers]
+              list(pool.map(copy, layer_paths))
+              assets = {x['path'] for x in json.loads((public / 'data/gallery.json').read_text())}
+              for name in layer_paths:
+                  for feature in json.loads((public / name).read_text())['features']:
+                      assets.update(x['path'] for x in feature.get('attachments', []) if x.get('path'))
+              list(pool.map(copy, sorted(assets)))
+          assert 'Armenian small alpine lakes under the project of MRI GEO Mountains' in (public / 'index.html').read_text()
+          rows = list(csv.DictReader(io.StringIO((public / 'data/hydrochemistry-en.csv').read_text(encoding='utf-8-sig'))))
+          assert len(rows) == 50
+          (public / '.nojekyll').touch()
+          PY
+          git add public
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Import the published atlas files'
+          git push origin HEAD:main
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: public
+      - uses: actions/deploy-pages@v4
+        id: deployment
