@@ -201,7 +201,7 @@ function setupMap(config, sites, openChemistry) {
   const [west, south, east, north] = config.extent;
   const country = L.latLngBounds([south, west], [north, east]);
   map = L.map("map", {
-    scrollWheelZoom: false, zoomControl: false, zoomSnap: 0.05, zoomDelta: 0.5, minZoom: 2, maxZoom: 19
+    scrollWheelZoom: true, zoomControl: false, zoomSnap: 0.05, zoomDelta: 0.5, minZoom: 2, maxZoom: 19
   }).setView(country.getCenter(), 7);
   const reset = () => map.fitBounds(country, { padding: [16, 16], animate: false });
   if (get("map-view").hidden) pendingCountryFit = reset;
